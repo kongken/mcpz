@@ -70,7 +70,9 @@ describe("MulticaClient", () => {
 
     await client.createIssue({ title: "Ship MCP", description: "Use fetch" });
     expect(seen?.method).toBe("POST");
-    expect(await seen?.json()).toEqual({ title: "Ship MCP", description: "Use fetch", workspace_id: "workspace-1" });
+    expect(seen?.url).toBe("https://multica.example/api/issues?workspace_id=workspace-1");
+    expect(seen?.headers.get("x-workspace-id")).toBe("workspace-1");
+    expect(await seen?.json()).toEqual({ title: "Ship MCP", description: "Use fetch" });
   });
 
   it("bounds upstream error details", async () => {
