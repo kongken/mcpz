@@ -41,6 +41,10 @@ export class MulticaClient {
     headers.set("accept", "application/json");
     if (init.body !== undefined) headers.set("content-type", "application/json");
     headers.set("authorization", `Bearer ${this.credentials.token}`);
+    // Multica resolves the workspace from this header (same as the CLI); the
+    // `workspace_id` query parameter is only honoured by some read endpoints,
+    // so write endpoints such as POST /api/issues rejected requests with 400.
+    headers.set("x-workspace-id", this.credentials.workspaceId);
 
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
@@ -87,7 +91,7 @@ export class MulticaClient {
   }
 
   createAgent(input: JsonObject) {
-    return this.request("/api/agents", json("POST", { ...input, workspace_id: this.credentials.workspaceId }));
+    return this.request("/api/agents", json("POST", input), this.workspaceQuery());
   }
 
   updateAgent(agentId: string, input: JsonObject) {
@@ -111,7 +115,7 @@ export class MulticaClient {
   }
 
   createIssue(input: JsonObject) {
-    return this.request("/api/issues", json("POST", { ...input, workspace_id: this.credentials.workspaceId }));
+    return this.request("/api/issues", json("POST", input), this.workspaceQuery());
   }
 
   updateIssue(issueId: string, input: JsonObject) {
