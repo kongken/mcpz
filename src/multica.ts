@@ -106,6 +106,40 @@ export class MulticaClient {
     return this.request(`/api/agents/${encodeURIComponent(agentId)}/restore`, { method: "POST" });
   }
 
+  // Squad endpoints are read-only here and mirror the official CLI
+  // (server/cmd/multica/cmd_squad.go): the workspace comes from X-Workspace-ID.
+  listSquads() {
+    return this.request("/api/squads");
+  }
+
+  async getSquad(squadId: string) {
+    const squad = await this.request<JsonObject>(`/api/squads/${encodeURIComponent(squadId)}`);
+    return withHandoffMode(squad);
+  }
+
+  listSquadMembers(squadId: string) {
+    return this.request(`/api/squads/${encodeURIComponent(squadId)}/members`);
+  }
+
+  /**
+   * Squad context Multica appends to each agent's instructions. Requires the
+   * manage-squad permission upstream (403 is surfaced as MulticaApiError).
+   * Filtering by agent is done client-side, like the CLI's `--agent`.
+   */
+  async getSquadBriefs(squadId: string, agentId?: string) {
+    const resp = await this.request<{ handoff_mode?: string; briefs?: JsonObject[] | null }>(
+      `/api/squads/${encodeURIComponent(squadId)}/briefs`,
+    );
+    let briefs = Array.isArray(resp?.briefs) ? resp.briefs : [];
+    if (agentId) {
+      briefs = briefs.filter((brief) => brief.member_id === agentId);
+      if (briefs.length === 0) {
+        throw new MulticaApiError(`agent ${agentId} is not an agent member of this squad`, 404);
+      }
+    }
+    return withHandoffMode({ handoff_mode: resp?.handoff_mode, briefs });
+  }
+
   listIssues(input: JsonObject) {
     return this.request("/api/issues", {}, this.workspaceQuery(input));
   }
@@ -143,6 +177,11 @@ export class MulticaClient {
   agentSubresource(agentId: string, suffix: string, init: RequestInit = {}, query: JsonObject = {}) {
     return this.request(`/api/agents/${encodeURIComponent(agentId)}/${suffix}`, init, query);
   }
+}
+
+// A server that predates handoff_mode behaves as the original "leader" mode.
+function withHandoffMode<T extends JsonObject>(value: T): T {
+  return { ...value, handoff_mode: value.handoff_mode || "leader" };
 }
 
 function json(method: string, body: JsonObject): RequestInit {

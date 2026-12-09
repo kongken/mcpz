@@ -18,6 +18,21 @@
 
 缺少任一 header 返回 `401`。token 和 workspace 不从服务端环境变量读取。
 
+## 小队只读工具
+
+按 Multica 官方 CLI（`server/cmd/multica/cmd_squad.go`）的接口实现，均为只读 `GET`，沿用同一套
+`Authorization` / `X-Workspace-ID` 认证：
+
+| 工具 | 上游路径 | 说明 |
+| --- | --- | --- |
+| `list_multica_squads` | `GET /api/squads` | 列出工作区全部可见小队（ID、名称、`leader_id`），包含从未接过工单的小队。 |
+| `get_multica_squad` | `GET /api/squads/{id}` | 队长（`leader_id`）、协作模式（`handoff_mode`：`leader` / `direct`，缺省视为 `leader`）和小队 `instructions`。 |
+| `list_multica_squad_members` | `GET /api/squads/{id}/members` | 完整 roster：`member_type`、`member_id`、`role`；空角色说明原样保留。 |
+| `get_multica_squad_briefs` | `GET /api/squads/{id}/briefs` | 平台实际追加给各 agent 的小队简报（队长 briefing / 成员 brief）；可传 `agent_id` 只看某个 agent。需要小队管理权限，否则上游返回 403。 |
+
+核对个人 prompt 时，可把 `get_multica_agent` 返回的个人 `instructions`、`get_multica_squad` 的小队
+`instructions` 与 `get_multica_squad_briefs` 的简报对照；与本地角色模板的比对由调用方完成。
+
 ## 环境变量
 
 | 变量 | 说明 |
