@@ -15,6 +15,11 @@ export function registerTools(server: McpServer, client: MulticaClient): void {
   register(server, "archive_multica_agent", "Archive a Multica agent.", z.object({ agent_id: id }), (args) => client.archiveAgent(args.agent_id));
   register(server, "restore_multica_agent", "Restore an archived Multica agent.", z.object({ agent_id: id }), (args) => client.restoreAgent(args.agent_id));
 
+  register(server, "list_multica_squads", "List all squads visible in the configured workspace (including squads that never had an issue), with IDs and names.", z.object({}), () => client.listSquads());
+  register(server, "get_multica_squad", "Read a Multica squad by UUID: leader_id, handoff_mode (collaboration mode: leader or direct) and squad instructions.", z.object({ squad_id: id }), (args) => client.getSquad(args.squad_id));
+  register(server, "list_multica_squad_members", "List the full roster of a squad: member_type, member_id and role (empty roles are preserved).", z.object({ squad_id: id }), (args) => client.listSquadMembers(args.squad_id));
+  register(server, "get_multica_squad_briefs", "Read the squad brief Multica appends to each agent's instructions (leader briefing and member briefs). Optionally restrict to one agent. Requires permission to manage the squad.", z.object({ squad_id: id, agent_id: optionalString }), (args) => client.getSquadBriefs(args.squad_id, args.agent_id));
+
   register(server, "get_multica_work_status", "Read a Multica issue and its current work status.", z.object({ issue_id: id }), (args) => client.getIssue(args.issue_id));
   register(server, "list_multica_issues", "List Multica issues with workspace filters.", z.object({ assignee_id: optionalString, project: optionalString, status: optionalString, limit: z.number().int().min(1).max(100).optional(), offset: z.number().int().min(0).optional() }), (args) => client.listIssues(compact(args)));
   register(server, "create_multica_issue", "Create a Multica issue.", z.object({ title: id, description: optionalString, assignee_type: assigneeType.optional(), assignee_id: optionalString, project_id: optionalString, status: optionalString, priority: optionalString, parent_id: optionalString }), (args) => client.createIssue(compact(withAssignee(args))));
